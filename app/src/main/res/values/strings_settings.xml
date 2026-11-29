@@ -27,6 +27,7 @@
     <string name="st_copy_google_signin_url">Copy Google sign-in URL</string>
     <string name="st_current_url">Current: %1$s</string>
     <string name="st_custom_endpoint_hint">Enter the provider endpoint, then add its API key under Credentials.</string>
+    <string name="st_custom_http_hint">An address like 192.168.1.10:8080 uses unencrypted HTTP, including for API keys. Use https:// for encryption.</string>
     <string name="st_disconnect">Disconnect</string>
     <string name="st_discover_models_from_api">Discover Models from API</string>
     <string name="st_discover_need_key">Please enter or save an API key first to discover models.</string>

@@ -27,6 +27,7 @@
     <string name="st_copy_google_signin_url">复制 Google 登录链接</string>
     <string name="st_current_url">当前：%1$s</string>
     <string name="st_custom_endpoint_hint">输入提供商的端点地址，然后在“凭据”中添加其 API 密钥。</string>
+    <string name="st_custom_http_hint">192.168.1.10:8080 这样的地址使用未加密的 HTTP，API 密钥也不加密。请使用 https:// 加密连接。</string>
     <string name="st_disconnect">断开连接</string>
     <string name="st_discover_models_from_api">从 API 发现模型</string>
     <string name="st_discover_need_key">请先输入或保存 API 密钥以发现模型。</string>

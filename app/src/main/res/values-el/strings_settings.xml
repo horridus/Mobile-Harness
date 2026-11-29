@@ -27,6 +27,7 @@
     <string name="st_copy_google_signin_url">Αντιγραφή URL σύνδεσης Google</string>
     <string name="st_current_url">Τρέχον: %1$s</string>
     <string name="st_custom_endpoint_hint">Εισαγάγετε το endpoint του παρόχου και προσθέστε το κλειδί API στα Διαπιστευτήρια.</string>
+    <string name="st_custom_http_hint">Μια διεύθυνση όπως 192.168.1.10:8080 χρησιμοποιεί μη κρυπτογραφημένο HTTP, ακόμη και για τα κλειδιά API. Χρησιμοποιήστε https:// για κρυπτογράφηση.</string>
     <string name="st_disconnect">Αποσύνδεση</string>
     <string name="st_discover_models_from_api">Εύρεση μοντέλων από το API</string>
     <string name="st_discover_need_key">Εισαγάγετε ή αποθηκεύστε πρώτα ένα κλειδί API για να βρείτε μοντέλα.</string>

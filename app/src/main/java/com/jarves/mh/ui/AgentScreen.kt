@@ -1648,6 +1648,12 @@ private fun AgentProviderCard(
                                 lineHeight = 15.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            Text(
+                                stringResource(R.string.st_custom_http_hint),
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         OutlinedTextField(
                             value = baseUrl,

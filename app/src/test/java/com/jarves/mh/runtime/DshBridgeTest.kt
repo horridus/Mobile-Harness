@@ -318,6 +318,12 @@ class DshRouteMapperTest {
     }
 
     @Test
+    fun customRouteUsesHttpAndPreservesPortForBareAddress() {
+        val profile = ProviderProfile(ProviderKind.CUSTOM, baseUrl = "192.168.1.10:8080/v1", model = "m")
+        assertEquals("http://192.168.1.10:8080/v1", DshRouteMapper.forProfile(profile).custom?.baseUrl)
+    }
+
+    @Test
     fun nvidiaNimUsesFixedOpenAiCompletionsRoute() {
         val route = DshRouteMapper.forProfile(ProviderProfile(ProviderKind.NVIDIA_NIM))
         assertEquals("nvidia-nim", route.name)

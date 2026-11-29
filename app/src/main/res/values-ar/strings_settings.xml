@@ -27,6 +27,7 @@
     <string name="st_copy_google_signin_url">نسخ رابط تسجيل الدخول إلى Google</string>
     <string name="st_current_url">الحالي: %1$s</string>
     <string name="st_custom_endpoint_hint">أدخل نقطة نهاية المزوّد، ثم أضف مفتاح API الخاص به ضمن بيانات الاعتماد.</string>
+    <string name="st_custom_http_hint">يستخدم عنوان مثل 192.168.1.10:8080 اتصال HTTP غير مشفّر، بما في ذلك مفاتيح API. استخدم https:// للتشفير.</string>
     <string name="st_disconnect">قطع الاتصال</string>
     <string name="st_discover_models_from_api">اكتشاف النماذج من API</string>
     <string name="st_discover_need_key">يرجى إدخال مفتاح API أو حفظه أولاً لاكتشاف النماذج.</string>

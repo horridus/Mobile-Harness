@@ -37,4 +37,12 @@ class LocalNetworkTest {
             "http://[2001:db8::1]:8080",
         ).forEach { assertFalse(it, LocalNetwork.isPlainHttpAllowed(it)) }
     }
+
+    @Test
+    fun customApiCanAllowPublicIpAddressesWithoutAllowingPublicHostnames() {
+        assertTrue(LocalNetwork.isPlainHttpAllowed("http://8.8.8.8:8080/v1", allowPublicIp = true))
+        assertTrue(LocalNetwork.isPlainHttpAllowed("http://[2001:db8::1]:8080/v1", allowPublicIp = true))
+        assertFalse(LocalNetwork.isPlainHttpAllowed("http://api.example.com:8080/v1", allowPublicIp = true))
+        assertFalse(LocalNetwork.isPlainHttpAllowed("http://999.1.1.1:8080", allowPublicIp = true))
+    }
 }

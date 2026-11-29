@@ -27,6 +27,7 @@
     <string name="st_copy_google_signin_url">Скопировать ссылку для входа в Google</string>
     <string name="st_current_url">Текущий: %1$s</string>
     <string name="st_custom_endpoint_hint">Укажите адрес провайдера, затем добавьте его API-ключ в разделе «Учётные данные».</string>
+    <string name="st_custom_http_hint">Адрес вида 192.168.1.10:8080 использует незашифрованный HTTP, в том числе для API-ключей. Для шифрования используйте https://.</string>
     <string name="st_disconnect">Отключить</string>
     <string name="st_discover_models_from_api">Найти модели через API</string>
     <string name="st_discover_need_key">Сначала введите или сохраните API-ключ, чтобы найти модели.</string>

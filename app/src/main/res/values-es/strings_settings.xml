@@ -27,6 +27,7 @@
     <string name="st_copy_google_signin_url">Copiar URL de inicio de sesión de Google</string>
     <string name="st_current_url">Actual: %1$s</string>
     <string name="st_custom_endpoint_hint">Introduce el endpoint del proveedor y luego añade su clave API en Credenciales.</string>
+    <string name="st_custom_http_hint">Una dirección como 192.168.1.10:8080 usa HTTP sin cifrar, también para las claves API. Usa https:// para cifrar la conexión.</string>
     <string name="st_disconnect">Desconectar</string>
     <string name="st_discover_models_from_api">Descubrir modelos desde la API</string>
     <string name="st_discover_need_key">Introduce o guarda primero una clave API para descubrir modelos.</string>
