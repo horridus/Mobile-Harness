@@ -1,0 +1,45 @@
+name: Temporary APK build
+
+on:
+  push:
+    branches:
+      - copilot/temporary-apk-build-f7845467
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platforms;android-36" "ndk;28.2.13676358" "cmake;3.22.1"
+      - name: Download bundled agent
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/techjarves/Mobile-Harness/releases/download/runtime-2026.09.4/pocketdev-agy-arm64-2026.09.1.tar.zst \
+            --output dist/runtime-bundles/pocketdev-agy-arm64-2026.09.1.tar.zst
+          echo "a659ab9188956fc4721ca86fb21b5118e0e489f47a5e02ae6b4f2fb423659d78  dist/runtime-bundles/pocketdev-agy-arm64-2026.09.1.tar.zst" | sha256sum --check
+      - name: Build online debug APK
+        run: ./gradlew assembleOnlineDebug --no-daemon
+      - name: Verify APK
+        run: |
+          APK=app/build/outputs/apk/online/debug/app-online-debug.apk
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose "$APK"
+          unzip -l "$APK" | grep -F 'pocketdev-agy-arm64-2026.09.1.tar.zst'
+          sha256sum "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-harness-online-debug
+          path: app/build/outputs/apk/online/debug/app-online-debug.apk
+          if-no-files-found: error
+          retention-days: 7
