@@ -200,6 +200,10 @@ Mobile Harness uses Claude Code's Anthropic-compatible API protocol. You can con
 | **Kimi** | Direct Key | Supported | Supported | `Supported` | Anthropic-compatible Moonshot endpoint |
 | **Custom API** | Endpoint Override | Compatible | Compatible | `Experimental` | User-configured gateway |
 
+For Custom API, enter an address such as `192.168.1.10:8080` or `192.168.1.10:8080/v1`.
+Addresses without a scheme use HTTP; include `https://` to use TLS. HTTP is also supported for
+public IP addresses, but sends prompts, responses, and API keys unencrypted.
+
 > [!NOTE]
 > API keys are stored with hardware-backed Android Keystore AES-256-GCM encryption. Antigravity Google OAuth credentials are created and retained only by the official `agy` CLI in its persistent Linux home; Mobile Harness never reads or copies its tokens.
 

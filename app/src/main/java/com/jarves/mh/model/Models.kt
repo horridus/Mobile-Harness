@@ -154,8 +154,16 @@ data class ProviderProfile(
     /** Whether OpenRouter may use providers outside [openRouterProviderOrder]. */
     val openRouterAllowFallbacks: Boolean = true,
 ) {
-    /** Effective base URL: fixed kinds always resolve to their constant, ignoring stored drift. */
-    val resolvedBaseUrl: String get() = if (kind.fixedBaseUrl) kind.defaultBaseUrl else baseUrl
+    /** Effective base URL, including the default scheme for Custom API addresses. */
+    val resolvedBaseUrl: String
+        get() = when {
+            kind.fixedBaseUrl -> kind.defaultBaseUrl
+            kind == ProviderKind.CUSTOM -> {
+                val url = baseUrl.trim()
+                if (url.isNotEmpty() && !url.contains("://")) "http://$url" else url
+            }
+            else -> baseUrl
+        }
 
     val openRouterProviders: List<String>
         get() = openRouterProviderOrder.split(',')

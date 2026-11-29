@@ -2846,7 +2846,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun discoverModels(profile: ProviderProfile, secret: String): ModelDiscoveryResult {
         val key = secret.ifBlank { vault.get(profile.kind.name).orEmpty() }
-        return providerApi.discoverModels(profile.baseUrl, key, providerProtocolForAgent(profile, _state.value.agentKind))
+        return providerApi.discoverModels(profile.resolvedBaseUrl, key, providerProtocolForAgent(profile, _state.value.agentKind), allowPublicHttpIp = profile.kind == ProviderKind.CUSTOM)
     }
 
     suspend fun validateProvider(
@@ -2856,13 +2856,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     ): ConnectionValidation {
         val key = secret.ifBlank { vault.get(profile.kind.name).orEmpty() }
         return providerApi.validate(
-            profile.baseUrl,
+            profile.resolvedBaseUrl,
             profile.model,
             key,
             providerProtocolForAgent(profile, _state.value.agentKind),
             models,
             profile.openRouterProviderOrder,
             profile.openRouterAllowFallbacks,
+            allowPublicHttpIp = profile.kind == ProviderKind.CUSTOM,
         )
     }
 
@@ -2892,13 +2893,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val key = vault.get(profile.kind.name).orEmpty()
             val result = providerApi.validate(
-                profile.baseUrl,
+                profile.resolvedBaseUrl,
                 profile.model,
                 key,
                 providerProtocolForAgent(profile, _state.value.agentKind),
                 emptyList(),
                 profile.openRouterProviderOrder,
                 profile.openRouterAllowFallbacks,
+                allowPublicHttpIp = profile.kind == ProviderKind.CUSTOM,
             )
             when (result) {
                 is ConnectionValidation.Success -> _state.update {

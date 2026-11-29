@@ -9,6 +9,18 @@ import org.junit.Test
 
 class RuntimeLaunchConfigBuilderTest {
     @Test
+    fun customAddressesPreservePortAndDefaultToHttp() {
+        val profile = ProviderProfile(ProviderKind.CUSTOM, " 192.168.1.10:8080/v1/ ", "model")
+        val config = RuntimeLaunchConfigBuilder.build(profile)
+
+        assertEquals("http://192.168.1.10:8080/v1/", profile.resolvedBaseUrl)
+        assertEquals("http://192.168.1.10:8080", config.environment["ANTHROPIC_BASE_URL"])
+        assertEquals("https://example.test:8443/v1", ProviderProfile(ProviderKind.CUSTOM, "https://example.test:8443/v1").resolvedBaseUrl)
+        assertEquals("http://[::1]:8080/v1", ProviderProfile(ProviderKind.CUSTOM, "[::1]:8080/v1").resolvedBaseUrl)
+        assertEquals("", ProviderProfile(ProviderKind.CUSTOM, " ").resolvedBaseUrl)
+    }
+
+    @Test
     fun gatewayProfileUsesCustomBaseUrlAndModel() {
         val config = RuntimeLaunchConfigBuilder.build(
             ProviderProfile(ProviderKind.LLM_ROUTER, "https://gateway.example/", "model-a", true),

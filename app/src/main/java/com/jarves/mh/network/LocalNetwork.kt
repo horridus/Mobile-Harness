@@ -6,17 +6,23 @@ import java.net.URI
  * Plain-HTTP policy for user-entered provider URLs.
  *
  * Self-hosted model servers (llama.cpp, LM Studio, Ollama, Strata…) usually speak plain HTTP on the
- * local network or over Tailscale, so the platform config permits cleartext. This check keeps API
- * traffic encrypted everywhere else: http:// is only accepted for loopback, private, link-local and
- * Tailscale addresses, and for local-only host names.
+ * local network or over Tailscale, so the platform config permits cleartext. By default, http://
+ * is only accepted for local addresses. Custom API may also opt in to public IP addresses.
  */
 object LocalNetwork {
     private val localSuffixes = listOf(".local", ".lan", ".home", ".home.arpa", ".internal", ".localdomain", ".ts.net")
 
-    fun isPlainHttpAllowed(url: String): Boolean {
+    fun isPlainHttpAllowed(url: String, allowPublicIp: Boolean = false): Boolean {
         val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return false
         if (!uri.scheme.equals("http", ignoreCase = true)) return true
-        return isLocalHost(uri.host ?: return false)
+        val host = uri.host ?: return false
+        return isLocalHost(host) || (allowPublicIp && isIpAddress(host))
+    }
+
+    private fun isIpAddress(host: String): Boolean {
+        if (host.contains(':')) return true // URI validates bracketed IPv6 literals.
+        val parts = host.split('.')
+        return parts.size == 4 && parts.all { it.toIntOrNull()?.let { octet -> octet in 0..255 } == true }
     }
 
     fun isLocalHost(rawHost: String): Boolean {
