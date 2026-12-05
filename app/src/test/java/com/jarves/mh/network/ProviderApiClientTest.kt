@@ -3,8 +3,6 @@ package com.jarves.mh.network
 import com.jarves.mh.model.ProviderKind
 import com.jarves.mh.model.ProviderProfile
 import com.jarves.mh.model.ProviderProtocol
-import com.sun.net.httpserver.HttpServer
-import java.net.InetSocketAddress
 import java.net.InetAddress
 import java.net.ServerSocket
 import kotlin.concurrent.thread
@@ -17,47 +15,16 @@ import org.junit.Test
 
 class ProviderApiClientTest {
     @Test
-    fun customAddressWithPortSupportsDiscoveryAndValidation() = runBlocking {
-        val requests = mutableListOf<String>()
-        val tenantHeaders = mutableListOf<String?>()
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/") { exchange ->
-            requests.add("${exchange.requestMethod} ${exchange.requestURI.path}")
-            tenantHeaders.add(exchange.requestHeaders.getFirst("X-Tenant"))
-            val response = if (exchange.requestMethod == "GET") {
-                """{"data":[{"id":"local-model"}]}"""
-            } else {
-                """{"content":[{"type":"text","text":"ok"}]}"""
-            }.toByteArray()
-            exchange.sendResponseHeaders(200, response.size.toLong())
-            exchange.responseBody.use { it.write(response) }
-        }
-        server.start()
-        try {
-            val profile = ProviderProfile(ProviderKind.CUSTOM, "127.0.0.1:${server.address.port}", "local-model")
-            val client = ProviderApiClient()
-            val headers = mapOf("X-Tenant" to "qa-workspace")
-            val discovery = client.discoverModels(profile.resolvedBaseUrl, "", ProviderProtocol.ANTHROPIC_GATEWAY, customHeaders = headers, allowPublicHttpIp = true)
-            val validation = client.validate(profile.resolvedBaseUrl, profile.model, "", ProviderProtocol.ANTHROPIC_GATEWAY, emptyList(), customHeaders = headers, allowPublicHttpIp = true)
-
-            assertTrue(discovery is ModelDiscoveryResult.Success)
-            assertTrue(validation is ConnectionValidation.Success)
-            assertEquals(listOf("GET /v1/models", "POST /v1/messages"), requests)
-            assertEquals(listOf("qa-workspace", "qa-workspace"), tenantHeaders)
-        } finally {
-            server.stop(0)
-        }
-    }
-
-    @Test
-    fun customHeadersAreSentForModelDiscoveryAndValidation() = runBlocking {
+    fun customAddressAndHeadersWorkForModelDiscoveryAndValidation() = runBlocking {
         ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).use { server ->
+            val requests = mutableListOf<String>()
             val worker = thread(isDaemon = true) {
                 repeat(3) {
                     server.accept().use { socket ->
                         socket.soTimeout = 5_000
                         val input = socket.getInputStream().bufferedReader()
                         val firstLine = input.readLine()
+                        requests.add(firstLine.substringBeforeLast(" "))
                         val headers = generateSequence(input::readLine).takeWhile(String::isNotEmpty).toList()
                         val length = headers.firstOrNull { it.startsWith("Content-Length:", ignoreCase = true) }
                             ?.substringAfter(':')?.trim()?.toInt() ?: 0
@@ -76,16 +43,17 @@ class ProviderApiClientTest {
                 }
             }
             val api = ProviderApiClient()
-            val baseUrl = "http://127.0.0.1:${server.localPort}"
+            val profile = ProviderProfile(ProviderKind.CUSTOM, "127.0.0.1:${server.localPort}", "qa-model")
             val headers = mapOf("X-Tenant" to "qa-workspace")
             val protocol = ProviderProtocol.ANTHROPIC_GATEWAY
-            val discovery = api.discoverModels(baseUrl, "", protocol, headers)
+            val discovery = api.discoverModels(profile.resolvedBaseUrl, "", protocol, headers, allowPublicHttpIp = true)
             assertEquals(listOf("qa-model"), (discovery as ModelDiscoveryResult.Success).models.map { it.id })
-            assertTrue(api.validate(baseUrl, "qa-model", "", protocol, emptyList(), customHeaders = headers)
+            assertTrue(api.validate(profile.resolvedBaseUrl, profile.model, "", protocol, emptyList(), customHeaders = headers, allowPublicHttpIp = true)
                 is ConnectionValidation.Success)
-            assertTrue(api.validate(baseUrl, "qa-model", "", protocol, emptyList())
+            assertTrue(api.validate(profile.resolvedBaseUrl, profile.model, "", protocol, emptyList(), allowPublicHttpIp = true)
                 is ConnectionValidation.Failure)
             worker.join(5_000)
+            assertEquals(listOf("GET /v1/models", "POST /v1/messages", "POST /v1/messages"), requests)
         }
     }
 
