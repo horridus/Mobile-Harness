@@ -33,7 +33,12 @@ jobs:
             --output dist/runtime-bundles/pocketdev-agy-arm64-2026.09.1.tar.zst
           echo "a659ab9188956fc4721ca86fb21b5118e0e489f47a5e02ae6b4f2fb423659d78  dist/runtime-bundles/pocketdev-agy-arm64-2026.09.1.tar.zst" | sha256sum --check
       - name: Build online debug APK
-        run: ./gradlew assembleOnlineDebug --no-daemon
+        run: |
+          ./gradlew assembleOnlineDebug testOnlineDebugUnitTest --no-daemon \
+            --tests 'com.jarves.mh.network.ProviderApiClientTest' \
+            --tests 'com.jarves.mh.network.LocalNetworkTest' \
+            --tests 'com.jarves.mh.runtime.RuntimeLaunchConfigBuilderTest' \
+            --tests 'com.jarves.mh.runtime.DshBridgeTest'
       - name: Verify APK
         run: |
           APK=app/build/outputs/apk/online/debug/app-online-debug.apk
