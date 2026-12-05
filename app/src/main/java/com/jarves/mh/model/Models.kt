@@ -32,6 +32,15 @@ enum class ProviderKind(
         fixedBaseUrl = true,
         fixedProtocol = true,
     ),
+    OPENCODE_GO(
+        "OpenCode Go",
+        "Models through the OpenCode Go subscription",
+        ProviderProtocol.ANTHROPIC_GATEWAY,
+        "https://opencode.ai/inference/go/anthropic",
+        "deepseek-v4.1-flash",
+        fixedBaseUrl = true,
+        fixedProtocol = true,
+    ),
     NVIDIA_NIM(
         "NVIDIA NIM",
         "OpenAI-compatible models hosted by NVIDIA",
@@ -88,6 +97,7 @@ val DEEPSEEK_HARNESS_PROVIDERS: Set<ProviderKind> = setOf(
     ProviderKind.LLM_ROUTER,
     ProviderKind.KIMI,
     ProviderKind.NVIDIA_NIM,
+    ProviderKind.OPENCODE_GO,
     ProviderKind.CUSTOM,
 )
 
@@ -100,6 +110,7 @@ val DSH_PROTOCOL_PROVIDERS: Set<ProviderKind> = setOf(
 
 fun defaultDshApiForProvider(kind: ProviderKind): String = when (kind) {
     ProviderKind.OPENCODE_ZEN -> "openai-responses"
+    ProviderKind.OPENCODE_GO -> "anthropic-messages"
     ProviderKind.NVIDIA_NIM -> "openai-completions"
     else -> "anthropic-messages"
 }
@@ -153,6 +164,7 @@ data class ProviderProfile(
     val openRouterProviderOrder: String = "",
     /** Whether OpenRouter may use providers outside [openRouterProviderOrder]. */
     val openRouterAllowFallbacks: Boolean = true,
+    val customHeaders: String = "",
 ) {
     /** Effective base URL, including the default scheme for Custom API addresses. */
     val resolvedBaseUrl: String
@@ -170,6 +182,25 @@ data class ProviderProfile(
             .map(String::trim)
             .filter(String::isNotBlank)
             .distinct()
+}
+
+/** Parses the same newline-delimited HTTP header format that Claude Code accepts. */
+internal fun parseCustomProviderHeaders(text: String): Map<String, String>? {
+    val headers = linkedMapOf<String, String>()
+    val names = mutableSetOf<String>()
+    val headerName = Regex("[!#\$%&'*+.^_`|~0-9A-Za-z-]+")
+    for (line in text.lineSequence().filter(String::isNotBlank)) {
+        val separator = line.indexOf(':')
+        if (separator <= 0) return null
+        val name = line.substring(0, separator).trim()
+        val value = line.substring(separator + 1).trim(' ', '\t')
+        if (!headerName.matches(name) || value.isEmpty() ||
+            value.any { it != '\t' && it !in ' '..'~' } ||
+            !names.add(name.lowercase(Locale.ROOT))
+        ) return null
+        headers[name] = value
+    }
+    return headers
 }
 
 enum class ProjectKind { PROJECT, QUICK_PROJECT }

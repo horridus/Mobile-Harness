@@ -81,6 +81,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -188,6 +189,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -277,6 +279,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import com.jarves.mh.R
+import com.jarves.mh.network.ReaTarget
 import com.jarves.mh.ui.theme.AppLanguage
 import com.jarves.mh.ui.theme.AppThemeMode
 import androidx.compose.material.icons.filled.SmartToy
@@ -308,6 +311,11 @@ fun PocketDevApp(viewModel: MainViewModel = viewModel()) {
         }
     }
     BackupRestartEffect()
+    val navigationState = rememberSaveableStateHolder()
+    var showSkills by rememberSaveable { mutableStateOf(false) }
+    var showMcpServers by rememberSaveable { mutableStateOf(false) }
+    val activeProjectId = state.activeProject?.id
+    var draftSkill by rememberSaveable(activeProjectId, state.activeChatId) { mutableStateOf<String?>(null) }
     when {
         state.startupStage == StartupStage.CHECKING -> StartupLoadingScreen(
             state = state,
@@ -396,79 +404,103 @@ fun PocketDevApp(viewModel: MainViewModel = viewModel()) {
                 onToggleTheme = viewModel::toggleTheme,
                 onContinue = viewModel::finishBackgroundSetup,
             )
+        showMcpServers -> McpServersScreen(onBack = { showMcpServers = false })
+        showSkills -> SkillsScreen(
+            projectId = activeProjectId,
+            onBack = { showSkills = false },
+            onSkillUninstalled = { name -> if (draftSkill == name) draftSkill = null },
+        )
         state.readOnlyProject != null -> ReadOnlyProjectScreen(
             state = state,
             onBack = viewModel::closeReadOnlyProject,
             onSwitchChat = viewModel::switchReadOnlyChat,
             onContinueHere = viewModel::activateReadOnlyProject,
         )
-        state.activeProject != null && state.workspaceVisible -> WorkspaceScreen(
-            state = state,
-            onBack = viewModel::closeProject,
-            onSend = viewModel::sendPrompt,
-            onStop = viewModel::stopTask,
-            onSteerFollowUp = viewModel::steerQueuedFollowUp,
-            onRemoveFollowUp = viewModel::removeQueuedFollowUp,
-            onApproval = viewModel::answerApproval,
-            onRefreshFiles = viewModel::refreshProjectFiles,
-            onLoadProjectDirectory = viewModel::loadProjectDirectory,
-            onCreateWorkspaceEntry = viewModel::createWorkspaceEntry,
-            onRenameWorkspaceEntry = viewModel::renameWorkspaceEntry,
-            onDeleteWorkspaceEntry = viewModel::deleteWorkspaceEntry,
-            onUploadToWorkspace = viewModel::uploadToWorkspace,
-            onShareWorkspaceFile = viewModel::shareWorkspaceFile,
-            onSaveWorkspaceFileCopy = viewModel::saveWorkspaceFileCopy,
-            onOpenFile = viewModel::openFile,
-            onCloseFile = viewModel::closeFile,
-            onBeginFileEdit = viewModel::beginFileEdit,
-            onUpdateFileDraft = viewModel::updateFileDraft,
-            onCancelFileEdit = viewModel::cancelFileEdit,
-            onSaveFile = viewModel::saveOpenedFile,
-            onReloadFile = viewModel::reloadOpenedFile,
-            onDismissFileConflict = viewModel::dismissFileConflict,
-            onUndoChanges = viewModel::undoLastChanges,
-            onKeepChanges = viewModel::keepLastChanges,
-            onUndoFileChange = viewModel::undoFileChange,
-            onKeepFileChange = viewModel::keepFileChange,
-            onCreateChat = viewModel::createChat,
-            onSwitchChat = viewModel::switchChat,
-            onTerminalRun = viewModel::requestProjectTerminalCommand,
-            onTerminalInput = viewModel::sendProjectTerminalInput,
-            onTerminalInterrupt = viewModel::interruptProjectTerminalCommand,
-            onTerminalPrepare = viewModel::prepareProjectTerminalCommand,
-            onTerminalDraftConsumed = viewModel::consumeProjectTerminalDraft,
-            onTerminalOpened = viewModel::openProjectTerminal,
-            onTerminalStop = viewModel::stopProjectTerminalCommand,
-            onTerminalClear = viewModel::clearProjectTerminal,
-            onTerminalConfirm = viewModel::confirmProjectTerminalCommand,
-            onTerminalCancel = viewModel::cancelProjectTerminalCommand,
-            onUseSuggestedProjectRoot = viewModel::useSuggestedProjectRoot,
-            onExportProject = viewModel::exportActiveProject,
-            onAddAttachments = viewModel::addChatAttachments,
-            onRemoveAttachment = viewModel::removePendingAttachment,
-            onOpenAttachment = viewModel::openChatAttachment,
-            onBuildAndRunAndroid = viewModel::buildAndRunAndroidApp,
-            onAndroidAction = viewModel::performAndroidAction,
-            onRefreshAndroidDashboard = viewModel::refreshAndroidDashboard,
-            onShareAndroidApk = viewModel::shareAndroidApk,
-            onSaveAndroidApk = viewModel::saveAndroidApk,
-            onOpenAndroidAppDetails = viewModel::openInstalledAndroidAppDetails,
-            onUninstallAndroidApp = viewModel::uninstallAndroidApp,
-            onOpenAndroidIssue = viewModel::openAndroidIssue,
-            onAndroidHealthFix = viewModel::performAndroidHealthFix,
-            onRefreshAndroidHealth = viewModel::refreshAndroidHealth,
-            onStartAndroidLogcat = viewModel::startAndroidLogcat,
-            onStopAndroidLogcat = viewModel::stopAndroidLogcat,
-            onToggleAndroidLogcatPause = viewModel::toggleAndroidLogcatPause,
-            onClearAndroidLogcat = viewModel::clearAndroidLogcat,
-            onAndroidLogcatQuery = viewModel::setAndroidLogcatQuery,
-            onAndroidLogcatLevel = viewModel::setAndroidLogcatLevel,
-            onOpenAndroidLogLine = viewModel::openAndroidLogLine,
-            onCancelAndroidBuild = viewModel::cancelAndroidBuild,
-            onCleanAndroid = viewModel::cleanAndroidProject,
-            onInstallAndroidTools = { viewModel.installDevStack(DevStack.ANDROID) },
-        )
-        else -> RootScreenHost(state, viewModel, projectsListState)
+        activeProjectId != null && state.workspaceVisible -> navigationState.SaveableStateProvider("workspace:$activeProjectId") {
+            WorkspaceScreen(
+                state = state,
+                onBack = {
+                    navigationState.removeState("workspace:$activeProjectId")
+                    viewModel.closeProject()
+                },
+                selectedSkill = draftSkill,
+                onSelectSkill = { draftSkill = it },
+                onClearSkill = { draftSkill = null },
+                onSend = viewModel::sendPrompt,
+                onStop = viewModel::stopTask,
+                onSteerFollowUp = viewModel::steerQueuedFollowUp,
+                onRemoveFollowUp = viewModel::removeQueuedFollowUp,
+                onApproval = viewModel::answerApproval,
+                onRefreshFiles = viewModel::refreshProjectFiles,
+                onLoadProjectDirectory = viewModel::loadProjectDirectory,
+                onCreateWorkspaceEntry = viewModel::createWorkspaceEntry,
+                onCommitAndPush = viewModel::commitAndPushProject,
+                onRenameWorkspaceEntry = viewModel::renameWorkspaceEntry,
+                onDeleteWorkspaceEntry = viewModel::deleteWorkspaceEntry,
+                onUploadToWorkspace = viewModel::uploadToWorkspace,
+                onShareWorkspaceFile = viewModel::shareWorkspaceFile,
+                onSaveWorkspaceFileCopy = viewModel::saveWorkspaceFileCopy,
+                onOpenFile = viewModel::openFile,
+                onReviewGitDiff = viewModel::reviewWorkspaceGitDiff,
+                onCloseGitDiff = viewModel::closeWorkspaceGitDiff,
+                onCloseFile = viewModel::closeFile,
+                onBeginFileEdit = viewModel::beginFileEdit,
+                onUpdateFileDraft = viewModel::updateFileDraft,
+                onCancelFileEdit = viewModel::cancelFileEdit,
+                onSaveFile = viewModel::saveOpenedFile,
+                onReloadFile = viewModel::reloadOpenedFile,
+                onDismissFileConflict = viewModel::dismissFileConflict,
+                onUndoChanges = viewModel::undoLastChanges,
+                onKeepChanges = viewModel::keepLastChanges,
+                onUndoFileChange = viewModel::undoFileChange,
+                onKeepFileChange = viewModel::keepFileChange,
+                onCreateChat = viewModel::createChat,
+                onSwitchChat = viewModel::switchChat,
+                onTerminalRun = viewModel::requestProjectTerminalCommand,
+                onTerminalInput = viewModel::sendProjectTerminalInput,
+                onTerminalInterrupt = viewModel::interruptProjectTerminalCommand,
+                onTerminalPrepare = viewModel::prepareProjectTerminalCommand,
+                onTerminalDraftConsumed = viewModel::consumeProjectTerminalDraft,
+                onTerminalOpened = viewModel::openProjectTerminal,
+                onTerminalStop = viewModel::stopProjectTerminalCommand,
+                onTerminalClear = viewModel::clearProjectTerminal,
+                onTerminalConfirm = viewModel::confirmProjectTerminalCommand,
+                onTerminalCancel = viewModel::cancelProjectTerminalCommand,
+                onUseSuggestedProjectRoot = viewModel::useSuggestedProjectRoot,
+                onExportProject = viewModel::exportActiveProject,
+                onReaTarget = viewModel::reaTarget,
+                onAddAttachments = viewModel::addChatAttachments,
+                onRemoveAttachment = viewModel::removePendingAttachment,
+                onOpenAttachment = viewModel::openChatAttachment,
+                onBuildAndRunAndroid = viewModel::buildAndRunAndroidApp,
+                onAndroidAction = viewModel::performAndroidAction,
+                onRefreshAndroidDashboard = viewModel::refreshAndroidDashboard,
+                onShareAndroidApk = viewModel::shareAndroidApk,
+                onSaveAndroidApk = viewModel::saveAndroidApk,
+                onOpenAndroidAppDetails = viewModel::openInstalledAndroidAppDetails,
+                onUninstallAndroidApp = viewModel::uninstallAndroidApp,
+                onOpenAndroidIssue = viewModel::openAndroidIssue,
+                onAndroidHealthFix = viewModel::performAndroidHealthFix,
+                onRefreshAndroidHealth = viewModel::refreshAndroidHealth,
+                onStartAndroidLogcat = viewModel::startAndroidLogcat,
+                onStopAndroidLogcat = viewModel::stopAndroidLogcat,
+                onToggleAndroidLogcatPause = viewModel::toggleAndroidLogcatPause,
+                onClearAndroidLogcat = viewModel::clearAndroidLogcat,
+                onAndroidLogcatQuery = viewModel::setAndroidLogcatQuery,
+                onAndroidLogcatLevel = viewModel::setAndroidLogcatLevel,
+                onOpenAndroidLogLine = viewModel::openAndroidLogLine,
+                onCancelAndroidBuild = viewModel::cancelAndroidBuild,
+                onCleanAndroid = viewModel::cleanAndroidProject,
+                onInstallAndroidTools = { viewModel.installDevStack(DevStack.ANDROID) },
+            )
+        }
+        else -> navigationState.SaveableStateProvider("root") {
+            RootScreenHost(
+                state, viewModel, projectsListState,
+                onOpenSkills = { showSkills = true },
+                onOpenMcpServers = { showMcpServers = true },
+            )
+        }
     }
 }
 
@@ -2470,21 +2502,15 @@ private fun formatMegabytes(bytes: Long): String = "%.1f MB".format(bytes / 1_04
 private fun RootScreenHost(
     state: AppUiState,
     viewModel: MainViewModel,
-    projectsListState: LazyListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() },
+    projectsListState: LazyListState,
+    onOpenSkills: () -> Unit,
+    onOpenMcpServers: () -> Unit,
 ) {
     var screen by rememberSaveable { mutableStateOf(RootScreen.PROJECTS) }
     var showQuickTerminal by rememberSaveable { mutableStateOf(false) }
-    var openBackup by rememberSaveable { mutableStateOf(false) }
 
     if (state.showWhatsNew) {
-        WhatsNewDialog(
-            onDismiss = viewModel::dismissWhatsNew,
-            onOpenBackup = {
-                viewModel.dismissWhatsNew()
-                openBackup = true
-                screen = RootScreen.SETTINGS
-            },
-        )
+        WhatsNewDialog(onDismiss = viewModel::dismissWhatsNew)
     }
     val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val terminalLines by viewModel.terminalLines.collectAsStateWithLifecycle()
@@ -2573,15 +2599,14 @@ private fun RootScreenHost(
                     onRefreshAntigravityModels = viewModel::refreshAntigravityModels,
                     onSetAntigravityModel = viewModel::setAntigravityModel,
                     onSetAntigravityEffort = viewModel::setAntigravityEffort,
+                    onOpenMcpServers = onOpenMcpServers,
                 )
                 RootScreen.SETTINGS -> SettingsScreen(
                     state = state,
+                    onOpenSkills = onOpenSkills,
+                    onOpenMcpServers = onOpenMcpServers,
                     showBackupDot = !state.backupFeatureSeen,
-                    onBackupOpened = {
-                        openBackup = false
-                        viewModel.markBackupFeatureSeen()
-                    },
-                    openBackup = openBackup,
+                    onBackupOpened = viewModel::markBackupFeatureSeen,
                     onSaveProvider = { profile, key ->
                         viewModel.updateProvider(profile, key)
                     },
@@ -2742,6 +2767,7 @@ private fun ProviderSetupScreen(
     var baseUrl by rememberSaveable { mutableStateOf(initial.baseUrl.ifBlank { initial.kind.defaultBaseUrl }) }
     var model by rememberSaveable { mutableStateOf(initial.model.ifBlank { initial.kind.defaultModel }) }
     var dshApi by rememberSaveable { mutableStateOf(initial.dshApi.ifBlank { "anthropic-messages" }) }
+    var customHeaders by remember(agentKind, initial.customHeaders) { mutableStateOf(initial.customHeaders) }
     var apiKey by rememberSaveable { mutableStateOf("") }
     var showAgentPicker by rememberSaveable { mutableStateOf(false) }
 
@@ -2812,6 +2838,7 @@ private fun ProviderSetupScreen(
                             selected = it
                             baseUrl = it.defaultBaseUrl
                             model = it.defaultModel
+                            customHeaders = ""
                             apiKey = ""
                         }
                     },
@@ -2826,8 +2853,11 @@ private fun ProviderSetupScreen(
                     model = model,
                     dshApi = dshApi,
                     apiKey = apiKey,
+                    customHeaders = customHeaders,
+                    onCustomHeaders = { customHeaders = it },
                     onBaseUrl = {
                         baseUrl = it
+                        customHeaders = ""
                         if (agentKind == AgentKind.DEEPSEEK_HARNESS && selected == ProviderKind.CUSTOM) {
                             dshApi = inferredDshApiForUrl(it)
                         }
@@ -2838,15 +2868,15 @@ private fun ProviderSetupScreen(
                     hasStoredSecret = initial.kind == selected && initial.hasSecret,
                     onDiscover = {
                         val url = if (selected.fixedBaseUrl) selected.defaultBaseUrl else baseUrl.trim()
-                        onDiscover(ProviderProfile(selected, url, model.trim(), dshApi = dshApi), apiKey)
+                        onDiscover(ProviderProfile(selected, url, model.trim(), dshApi = dshApi, customHeaders = customHeaders), apiKey)
                     },
                     onValidate = { models ->
                         val url = if (selected.fixedBaseUrl) selected.defaultBaseUrl else baseUrl.trim()
-                        onValidate(ProviderProfile(selected, url, model.trim(), dshApi = dshApi), apiKey, models)
+                        onValidate(ProviderProfile(selected, url, model.trim(), dshApi = dshApi, customHeaders = customHeaders), apiKey, models)
                     },
                     onSave = {
                         val url = if (selected.fixedBaseUrl) selected.defaultBaseUrl else baseUrl.trim()
-                        onSave(ProviderProfile(selected, url, model.trim(), dshApi = dshApi), apiKey)
+                        onSave(ProviderProfile(selected, url, model.trim(), dshApi = dshApi, customHeaders = customHeaders), apiKey)
                     },
                     onChangeAgent = { showAgentPicker = true },
                     onSkip = onSkip,
@@ -3080,6 +3110,7 @@ private fun providerTitleResource(provider: ProviderKind): Int = when (provider)
     ProviderKind.DEEPSEEK -> R.string.provider_title_deepseek
     ProviderKind.KIMI -> R.string.provider_title_kimi
     ProviderKind.OPENCODE_ZEN -> R.string.provider_title_opencode
+    ProviderKind.OPENCODE_GO -> R.string.provider_title_opencode_go
     ProviderKind.NVIDIA_NIM -> R.string.provider_title_nvidia
     ProviderKind.CUSTOM -> R.string.provider_title_custom
 }
@@ -3092,6 +3123,7 @@ private fun providerSubtitleResource(provider: ProviderKind): Int = when (provid
     ProviderKind.DEEPSEEK -> R.string.provider_subtitle_deepseek
     ProviderKind.KIMI, ProviderKind.CUSTOM -> R.string.provider_subtitle_anthropic_compatible
     ProviderKind.OPENCODE_ZEN -> R.string.provider_subtitle_opencode
+    ProviderKind.OPENCODE_GO -> R.string.provider_subtitle_opencode_go
     ProviderKind.NVIDIA_NIM -> R.string.provider_subtitle_nvidia
 }
 
@@ -3108,6 +3140,7 @@ private fun ProviderChoiceRow(
         ProviderKind.DEEPSEEK -> Color(0xFF4D6BFE)
         ProviderKind.KIMI -> Color(0xFF8B7CF6)
         ProviderKind.OPENCODE_ZEN -> Color(0xFF22C55E)
+        ProviderKind.OPENCODE_GO -> Color(0xFF0EA5E9)
         ProviderKind.NVIDIA_NIM -> Color(0xFF76B900)
         ProviderKind.CUSTOM -> PocketOrange
     }
@@ -3118,6 +3151,7 @@ private fun ProviderChoiceRow(
         ProviderKind.DEEPSEEK -> "DS"
         ProviderKind.KIMI -> "K"
         ProviderKind.OPENCODE_ZEN -> "Z"
+        ProviderKind.OPENCODE_GO -> "GO"
         ProviderKind.NVIDIA_NIM -> "NV"
         ProviderKind.CUSTOM -> "<>"
     }
@@ -3198,6 +3232,8 @@ private fun ProviderCredentialsStep(
     model: String,
     dshApi: String = "anthropic-messages",
     apiKey: String,
+    customHeaders: String,
+    onCustomHeaders: (String) -> Unit,
     onBaseUrl: (String) -> Unit,
     onModel: (String) -> Unit,
     onDshApi: (String) -> Unit = {},
@@ -3398,6 +3434,14 @@ private fun ProviderCredentialsStep(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (agentKind == AgentKind.CLAUDE_CODE && provider == ProviderKind.CUSTOM) {
+                        CustomProviderHeadersField(customHeaders) {
+                            onCustomHeaders(it)
+                            status = null
+                            statusDetails = null
+                            models = emptyList()
+                        }
+                    }
                     if (agentKind == AgentKind.DEEPSEEK_HARNESS && provider in DSH_PROTOCOL_PROVIDERS && !provider.fixedProtocol) {
                         DshApiProtocolPicker(selected = dshApi, onSelected = { onDshApi(it); status = null })
                     }
@@ -4329,7 +4373,7 @@ private fun ReadOnlyProjectScreen(
     }
 
     if (showChats) {
-        ChatSwitcherDialog(
+        ProjectChatsSheet(
             chats = state.readOnlyProjectChats,
             activeChatId = state.readOnlyChatId,
             switchingEnabled = true,
@@ -4362,7 +4406,7 @@ private fun ReadOnlyProjectScreen(
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.tab_projects)) }
                 },
                 actions = {
-                    IconButton(onClick = { showChats = true }) { Icon(Icons.Default.History, stringResource(R.string.ws_project_chats)) }
+                    ProjectChatsButton(onClick = { showChats = true })
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -4374,7 +4418,7 @@ private fun ReadOnlyProjectScreen(
                 approval = null,
                 liveProcess = emptyList(),
                 isRunning = false,
-                onSend = {},
+                onSend = { _, _ -> },
                 onStop = {},
                 onApproval = {},
                 listState = listState,
@@ -4400,7 +4444,10 @@ private fun ReadOnlyProjectScreen(
 private fun WorkspaceScreen(
     state: AppUiState,
     onBack: () -> Unit,
-    onSend: (String) -> Unit,
+    selectedSkill: String?,
+    onSelectSkill: (String) -> Unit,
+    onClearSkill: () -> Unit,
+    onSend: (String, String?) -> Unit,
     onStop: () -> Unit,
     onSteerFollowUp: (String) -> Unit,
     onRemoveFollowUp: (String) -> Unit,
@@ -4408,6 +4455,7 @@ private fun WorkspaceScreen(
     onRefreshFiles: () -> Unit,
     onLoadProjectDirectory: (String) -> Unit,
     onCreateWorkspaceEntry: (String, String, Boolean) -> Unit,
+    onCommitAndPush: (String) -> Unit,
     onRenameWorkspaceEntry: (String, String) -> Unit,
     onDeleteWorkspaceEntry: (String) -> Unit,
     onUploadToWorkspace: (String, List<Uri>) -> Unit,
@@ -4415,6 +4463,8 @@ private fun WorkspaceScreen(
     onSaveWorkspaceFileCopy: (String, Uri) -> Unit,
     onOpenFile: (WorkspaceEntry) -> Unit,
     onCloseFile: () -> Unit,
+    onReviewGitDiff: (String) -> Unit,
+    onCloseGitDiff: () -> Unit,
     onBeginFileEdit: () -> Unit,
     onUpdateFileDraft: (String) -> Unit,
     onCancelFileEdit: () -> Unit,
@@ -4439,6 +4489,7 @@ private fun WorkspaceScreen(
     onTerminalCancel: () -> Unit,
     onUseSuggestedProjectRoot: () -> Unit,
     onExportProject: (Uri, ExportSelection) -> Unit,
+    onReaTarget: (String) -> ReaTarget?,
     onAddAttachments: (List<Uri>) -> Unit,
     onRemoveAttachment: (String) -> Unit,
     onOpenAttachment: (ChatAttachment) -> Unit,
@@ -4469,6 +4520,7 @@ private fun WorkspaceScreen(
         if (state.projectTerminalRunning) confirmLeaveTerminal = true else onBack()
     }
     BackHandler(onBack = requestBack)
+    state.workspaceGitDiff?.let { WorkspaceGitDiffDialog(it, onCloseGitDiff) }
     if (confirmLeaveTerminal) {
         AlertDialog(
             onDismissRequest = { confirmLeaveTerminal = false },
@@ -4666,7 +4718,7 @@ private fun WorkspaceScreen(
     }
 
     if (showChats) {
-        ChatSwitcherDialog(
+        ProjectChatsSheet(
             chats = state.projectChats,
             activeChatId = state.activeChatId,
             switchingEnabled = !state.isRunning,
@@ -4743,7 +4795,7 @@ private fun WorkspaceScreen(
                             else Icon(Icons.Default.PlayArrow, stringResource(R.string.ws_build_run_android))
                         }
                     }
-                    IconButton(onClick = { showChats = true }) { Icon(Icons.Default.History, stringResource(R.string.ws_project_chats)) }
+                    ProjectChatsButton(onClick = { showChats = true })
                     if (state.isRunning) CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -4787,6 +4839,10 @@ private fun WorkspaceScreen(
                     thinkingActive = state.liveThinking,
                     agentKind = state.agentKind,
                     pendingAttachments = state.pendingAttachments,
+                    selectedSkill = selectedSkill,
+                    skillProjectId = state.activeProject?.id,
+                    onSelectSkill = onSelectSkill,
+                    onClearSkill = onClearSkill,
                     onAttach = {
                         attachmentLauncher.launch(arrayOf("image/*", "text/*", "application/json", "application/xml"))
                     },
@@ -4816,6 +4872,7 @@ private fun WorkspaceScreen(
                     loading = state.filesLoading,
                     suggestedProjectRoot = state.suggestedProjectRoot,
                     onRefresh = onRefreshFiles,
+                    onReaTarget = onReaTarget,
                     onLoadDirectory = onLoadProjectDirectory,
                     onOpenFile = onOpenFile,
                     onUseSuggestedProjectRoot = onUseSuggestedProjectRoot,
@@ -4850,6 +4907,15 @@ private fun WorkspaceScreen(
                         pendingCopyPath = path
                         saveCopyLauncher.launch(path.substringAfterLast('/'))
                     },
+                    gitRepository = state.activeProjectIsGitRepo,
+                    gitStatus = state.workspaceGitStatus,
+                    onReviewGitDiff = onReviewGitDiff,
+                    gitEnabled = !state.isRunning && !state.projectTerminalRunning && !state.androidBuildRunning,
+                    onCommitAndPush = { message ->
+                        selectedTab = WorkspaceTab.TERMINAL
+                        onTerminalOpened()
+                        onCommitAndPush(message)
+                    },
                 )
                 WorkspaceTab.TERMINAL -> TerminalScreen(
                     lines = state.projectTerminalLines,
@@ -4883,60 +4949,6 @@ private fun WorkspaceScreen(
             }
         }
     }
-}
-
-@Composable
-private fun ChatSwitcherDialog(
-    chats: List<ProjectChat>,
-    activeChatId: String?,
-    switchingEnabled: Boolean,
-    onDismiss: () -> Unit,
-    onCreate: () -> Unit,
-    onSwitch: (String) -> Unit,
-    allowCreate: Boolean = true,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.ws_project_chats)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (allowCreate) {
-                    Button(onClick = onCreate, enabled = switchingEnabled, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Default.Add, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.ws_new_chat))
-                    }
-                }
-                if (!switchingEnabled) {
-                    Text(stringResource(R.string.ws_finish_task_before_switch), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(chats, key = { it.id }) { chat ->
-                        Surface(
-                            modifier = Modifier.fillMaxWidth().clickable(enabled = switchingEnabled) { onSwitch(chat.id) },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (chat.id == activeChatId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                        ) {
-                            Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(10.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(chat.localizedTitle(), fontWeight = if (chat.id == activeChatId) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-                                    Text(
-                                        if (chat.id == activeChatId) stringResource(R.string.ws_current_chat) else stringResource(R.string.ws_saved_conversation),
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                if (chat.id == activeChatId) Icon(Icons.Default.Check, stringResource(R.string.ws_current), tint = PocketGreen)
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
-    )
 }
 
 private enum class AndroidDashboardSection { OVERVIEW, BUILD, LOGCAT, HEALTH }
@@ -5832,6 +5844,12 @@ private fun FileViewerScreen(
                                     color = codeText,
                                 ),
                                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                visualTransformation = remember(fileName, darkTheme) {
+                                    codeHighlightTransformation(
+                                        CodeLanguage.fromFileName(fileName),
+                                        if (darkTheme) CodePalette.Dark else CodePalette.Light,
+                                    )
+                                },
                             )
                         }
                     }
@@ -5852,6 +5870,16 @@ private fun FileViewerScreen(
                     LaunchedEffect(file.path, targetIndex) {
                         if (targetIndex != null) codeListState.scrollToItem(targetIndex)
                     }
+                    val lines = remember(file.content) { file.content.lines() }
+                    val highlightedLines = remember(file.content, fileName, darkTheme) {
+                        runCatching {
+                            highlightCode(
+                                lines,
+                                CodeLanguage.fromFileName(fileName),
+                                if (darkTheme) CodePalette.Dark else CodePalette.Light,
+                            )
+                        }.getOrNull()
+                    }
                     LazyColumn(
                         state = codeListState,
                         contentPadding = PaddingValues(0.dp),
@@ -5859,7 +5887,6 @@ private fun FileViewerScreen(
                             .fillMaxSize()
                             .background(codeBackground),
                     ) {
-                        val lines = file.content.lines()
                         items(lines.size) { idx ->
                             val isTargetLine = idx == targetIndex
                             Row(
@@ -5880,7 +5907,7 @@ private fun FileViewerScreen(
                                     textAlign = TextAlign.End,
                                 )
                                 Text(
-                                    text = lines[idx],
+                                    text = highlightedLines?.getOrNull(idx) ?: AnnotatedString(lines[idx]),
                                     modifier = Modifier
                                         .weight(1f)
                                         .padding(end = 12.dp),
@@ -5933,8 +5960,47 @@ private fun FilesTab(
     onUploadInto: (parentPath: String) -> Unit = {},
     onShareFile: (path: String) -> Unit = {},
     onSaveFileCopy: (path: String) -> Unit = {},
+    gitRepository: Boolean = false,
+    gitStatus: Map<String, com.jarves.mh.runtime.WorkspaceGitStatus> = emptyMap(),
+    onReviewGitDiff: (String) -> Unit = {},
+    gitEnabled: Boolean = false,
+    onCommitAndPush: (message: String) -> Unit = {},
+    onReaTarget: (String) -> ReaTarget?,
 ) {
     var expandedDirectories by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var showRea by remember { mutableStateOf(false) }
+    var reaTarget by remember { mutableStateOf<ReaTarget?>(null) }
+    if (showRea) ReaWorkspace(reaTarget) { showRea = false }
+    var showCommitDialog by remember { mutableStateOf(false) }
+    if (showCommitDialog) {
+        var commitMessage by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showCommitDialog = false },
+            title = { Text(stringResource(R.string.git_commit_push_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.git_commit_push_description), fontSize = 13.sp)
+                    OutlinedTextField(
+                        value = commitMessage,
+                        onValueChange = { commitMessage = it },
+                        label = { Text(stringResource(R.string.git_commit_message)) },
+                        placeholder = { Text(stringResource(R.string.git_default_commit_message)) },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showCommitDialog = false
+                    onCommitAndPush(commitMessage)
+                }) { Text(stringResource(R.string.git_commit_push_action)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCommitDialog = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
     var nameDialog by remember { mutableStateOf<FileNameDialog?>(null) }
     var deleteTarget by remember { mutableStateOf<WorkspaceEntry?>(null) }
     var rootMenuOpen by remember { mutableStateOf(false) }
@@ -5993,6 +6059,11 @@ private fun FilesTab(
                             Text(stringResource(R.string.collapse_all), fontSize = 11.sp)
                         }
                     }
+                    if (!selectionMode && gitRepository) {
+                        IconButton(onClick = { showCommitDialog = true }, enabled = gitEnabled) {
+                            Icon(Icons.Default.CloudUpload, stringResource(R.string.git_commit_push_title))
+                        }
+                    }
                     if (!selectionMode) {
                         Box {
                             IconButton(onClick = { rootMenuOpen = true }, enabled = fileOpsEnabled) {
@@ -6017,6 +6088,13 @@ private fun FilesTab(
                     } else {
                         IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, stringResource(R.string.ws_refresh_files)) }
                     }
+                }
+            }
+            if (!selectionMode) {
+                TextButton(onClick = { reaTarget = null; showRea = true }) {
+                    Icon(Icons.Default.Search, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.rea_analyze))
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -6105,6 +6183,7 @@ private fun FilesTab(
                     color = if (!entry.isDirectory) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 )
                 if (!entry.isDirectory) {
+                    gitStatus[entry.path]?.let { WorkspaceGitBadge(it) }
                     Spacer(Modifier.width(8.dp))
                     Text(formatFileSize(entry.sizeBytes), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -6130,6 +6209,22 @@ private fun FilesTab(
                                     onUpload = { entryMenuOpen = false; onUploadInto(entry.path) },
                                 )
                             } else {
+                                if (gitStatus.containsKey(entry.path)) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.ws_git_view_diff)) },
+                                        leadingIcon = { Icon(Icons.Default.Code, null) },
+                                        onClick = { entryMenuOpen = false; onReviewGitDiff(entry.path) },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.rea_analyze)) },
+                                    leadingIcon = { Icon(Icons.Default.Search, null) },
+                                    onClick = {
+                                        entryMenuOpen = false
+                                        reaTarget = onReaTarget(entry.path)
+                                        showRea = true
+                                    },
+                                )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.fm_share)) },
                                     leadingIcon = { Icon(Icons.Default.Share, null) },
@@ -6288,7 +6383,7 @@ private fun ChatTab(
     approval: ToolRequest?,
     liveProcess: List<ActivityItem>,
     isRunning: Boolean,
-    onSend: (String) -> Unit,
+    onSend: (String, String?) -> Unit,
     onStop: () -> Unit,
     onApproval: (Boolean) -> Unit,
     listState: LazyListState,
@@ -6302,6 +6397,10 @@ private fun ChatTab(
     onOpenAttachment: (ChatAttachment) -> Unit,
     onRunInTerminal: (String) -> Unit,
     onTakePhoto: () -> Unit = {},
+    selectedSkill: String? = null,
+    skillProjectId: String? = null,
+    onSelectSkill: (String) -> Unit = {},
+    onClearSkill: () -> Unit = {},
     queuedFollowUps: List<QueuedFollowUp> = emptyList(),
     onSteerFollowUp: (String) -> Unit = {},
     onRemoveFollowUp: (String) -> Unit = {},
@@ -6462,7 +6561,27 @@ private fun ChatTab(
                     }
                 }
 
-                val canSend = prompt.isNotBlank() || pendingAttachments.isNotEmpty()
+                selectedSkill?.let { name ->
+                    val title = com.jarves.mh.runtime.featuredSkills.firstOrNull { it.name == name }?.title ?: name
+                    androidx.compose.material3.InputChip(
+                        selected = true,
+                        onClick = onClearSkill,
+                        label = { Text(title, maxLines = 1) },
+                        trailingIcon = {
+                            Icon(Icons.Default.Close, stringResource(R.string.skills_remove_draft), Modifier.size(16.dp))
+                        },
+                    )
+                }
+                val skillQuery = skillProjectId?.let { slashSkillQuery(prompt) }
+                if (skillQuery != null) {
+                    ChatSkillPicker(skillProjectId, skillQuery, onChoose = { skill ->
+                        onSelectSkill(skill)
+                        prompt = ""
+                    })
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                val canSend = (prompt.isNotBlank() && prompt != "/") || pendingAttachments.isNotEmpty()
 
                 Surface(
                     shape = RoundedCornerShape(26.dp),
@@ -6569,8 +6688,9 @@ private fun ChatTab(
                                         enabled = canSend,
                                         onClick = {
                                             if (canSend) {
-                                                onSend(prompt)
+                                                onSend(prompt, selectedSkill)
                                                 prompt = ""
+                                                onClearSkill()
                                             }
                                         },
                                     ),
@@ -6922,8 +7042,20 @@ private fun ActivityExpandedDetail(item: ActivityItem?, detail: String) {
 }
 
 @Composable
-private fun compactActivityText(item: ActivityItem): String =
-    "${activityDisplayName(item)} · ${activityDetail(item).take(180).replace(Regex("\\s+"), " ").take(105)}"
+private fun compactActivityText(item: ActivityItem): String {
+    val detail = activityDetail(item)
+    // While a model is thinking, show the newest words: the opening of a reasoning block never
+    // changes, so showing it made live thinking look frozen until the next step (#88).
+    val shown = if (item.title == "Think" && !item.isComplete) liveTail(detail, 105)
+    else detail.take(180).replace(Regex("\\s+"), " ").take(105)
+    return "${activityDisplayName(item)} · $shown"
+}
+
+/** The last [max] characters of [text] on one line, with a leading ellipsis when cut. */
+internal fun liveTail(text: String, max: Int): String {
+    val flat = text.replace(Regex("\\s+"), " ").trim()
+    return if (flat.length <= max) flat else "…" + flat.takeLast(max - 1).trimStart()
+}
 
 @Composable
 private fun activityDetail(item: ActivityItem): String {
@@ -6938,7 +7070,7 @@ private fun activityHeadline(items: List<ActivityItem>, seconds: Long, thinking:
     val latest = items.lastOrNull()
     val thinkLabel = stringResource(R.string.ws_activity_think)
     if (latest == null) return "$thinkLabel · ${stringResource(R.string.ws_activity_analyzing_request)} · ${formatDuration(seconds)}"
-    if (thinking && latest.title == "Think") return "$thinkLabel · ${latest.detail} · ${formatDuration(seconds)}"
+    if (thinking && latest.title == "Think") return "$thinkLabel · ${liveTail(latest.detail, 100)} · ${formatDuration(seconds)}"
     val latestName = activityDisplayName(latest)
     val detail = latest.detail.take(180).replace(Regex("\\s+"), " ").trim().ifBlank { latestName }
     return "$latestName · ${detail.take(100)} · ${formatDuration(seconds)}"
