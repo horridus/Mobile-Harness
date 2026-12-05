@@ -154,6 +154,26 @@ Package Version     : latest release
 Minimum OS Level    : Android 9.0 (API 28)
 ```
 
+<details>
+<summary><b>"App not installed" / "package appears to be invalid"?</b></summary>
+
+- Make sure the phone is 64-bit ARM (arm64-v8a) on Android 9 or newer. 32-bit-only phones cannot install it.
+- Download the APK again from the link above and wait for the download to finish completely. A partial file fails to install.
+- Each release lists a `.sha256` checksum. Compare it with the file you downloaded (for example with a file-hash app) to make sure the download is complete.
+- If an older Mobile Harness build from another source (for example a store mirror or a fork) is installed, uninstall it first. Android refuses to update an app signed by a different key.
+- Release APKs from v1.0.11 onward carry v1, v2 and v3 signatures, which fixes installs on some Infinix, Samsung, Motorola and vivo installers that rejected earlier builds.
+
+</details>
+
+<details>
+<summary><b>Antivirus or app store says the APK is unsafe?</b></summary>
+
+Some scanners (including the ones used by third-party mirrors such as Uptodown) flag Mobile Harness because of what it legitimately has to do: it bundles a PRoot Linux loader and native helper binaries, downloads runtime archives, runs a terminal and shell commands, and asks for permission to install the APKs you build. Those are the same patterns heuristic scanners look for, so the warnings are false positives.
+
+To stay safe, only download from [GitHub Releases](https://github.com/techjarves/Mobile-Harness/releases/latest), check the `.sha256` checksum, and build from source if you prefer. The full source is in this repository, and Mobile Harness has no ads, trackers or analytics. Copies on third-party sites are not published by this project.
+
+</details>
+
 ### 2. Guided Bootstrap (~10 Minutes)
 Launch the application and follow the interactive setup wizard:
 
@@ -188,6 +208,23 @@ Launch the application and follow the interactive setup wizard:
 
 <br />
 
+## Analyze artifacts with REA
+
+Open a project and go to **Files → Analyze with REA**, or choose the same action from a project's file menu. **On this phone** runs [REA](https://github.com/morluto/rea) inside the app's Linux runtime. The first analysis downloads pinned REA packages over the internet. Subsequent supported analyses can run offline, and the selected artifact stays on the phone.
+
+On-device analyses include archive and APK inventory, JavaScript and Electron, SQLite schema, .NET and PE metadata, Go and Rust metadata, and saved HAR, SAZ, and qlog recordings. Choose a ZIP snapshot for an extracted JavaScript or Electron directory. The app shows an evidence preview and can save the full returned JSON.
+
+Select **Companion** for analyses that require additional providers, such as JADX for APK class inspection or macOS tools for Mach-O inspection. On macOS or Linux, connect the phone by USB and run these commands from the repository:
+
+```sh
+adb reverse tcp:8765 tcp:8765
+python3 scripts/rea-companion.py
+```
+
+Enter `http://127.0.0.1:8765` and the pairing token printed by the companion. Choose a file and an analysis, then run it.
+
+The companion offers static inspections and saved recordings based on the installed REA release and configured providers. [REA's requirements](https://github.com/morluto/rea/blob/main/docs/reference/supported-targets.md) list the optional tools for APKs, WebAssembly, firmware, and packet captures. Uploads are limited to 256 MiB and the selected file is sent to the paired host. For a network connection, run the companion with `--host`, `--cert`, and `--key` and use an HTTPS address whose certificate Android trusts.
+
 ## Model Providers
 
 Mobile Harness uses Claude Code's Anthropic-compatible API protocol. You can connect official endpoints or route requests through compatible translation proxies:
@@ -198,6 +235,7 @@ Mobile Harness uses Claude Code's Anthropic-compatible API protocol. You can con
 | **OpenRouter** | Gateway | Supported | Supported | `Supported` | Routes compatible models through one API key |
 | **DeepSeek** | Direct Key | Supported | Supported | `Supported` | Anthropic-compatible endpoint |
 | **Kimi** | Direct Key | Supported | Supported | `Supported` | Anthropic-compatible Moonshot endpoint |
+| **OpenCode Go** | Subscription | Supported | Supported | `Supported` | Separate from OpenCode Zen; DeepSeek Harness and Claude Code |
 | **Custom API** | Endpoint Override | Compatible | Compatible | `Experimental` | User-configured gateway |
 
 For Custom API, enter an address such as `192.168.1.10:8080` or `192.168.1.10:8080/v1`.
@@ -206,6 +244,18 @@ public IP addresses, but sends prompts, responses, and API keys unencrypted.
 
 > [!NOTE]
 > API keys are stored with hardware-backed Android Keystore AES-256-GCM encryption. Antigravity Google OAuth credentials are created and retained only by the official `agy` CLI in its persistent Linux home; Mobile Harness never reads or copies its tokens.
+
+### OpenCode Go
+
+OpenCode Go is a subscription separate from OpenCode Zen, with its own endpoint,
+catalog, and entitlement. Select **OpenCode Go** for DeepSeek Harness or Claude
+Code, paste a Go-enabled key, and refresh models. The catalog is public, so model
+discovery works before a key is saved; inference still requires the key. The API
+key never enters `settings.yaml`, and DeepSeek Harness receives a stable
+per-project `x-opencode-session` header for routing and prompt caching.
+
+See [docs/providers/opencode-go.md](docs/providers/opencode-go.md) for the wire
+contract, setup, quota behavior, and troubleshooting.
 
 ### Coding agents
 
