@@ -1,6 +1,7 @@
 name: Temporary APK build
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - copilot/temporary-apk-build-f7845467
