@@ -456,6 +456,7 @@ fun PocketDevApp(viewModel: MainViewModel = viewModel()) {
                 onKeepFileChange = viewModel::keepFileChange,
                 onCreateChat = viewModel::createChat,
                 onSwitchChat = viewModel::switchChat,
+                onDeleteChat = viewModel::deleteChat,
                 onTerminalRun = viewModel::requestProjectTerminalCommand,
                 onTerminalInput = viewModel::sendProjectTerminalInput,
                 onTerminalInterrupt = viewModel::interruptProjectTerminalCommand,
@@ -4477,6 +4478,7 @@ private fun WorkspaceScreen(
     onKeepFileChange: (String) -> Unit,
     onCreateChat: () -> Unit,
     onSwitchChat: (String) -> Unit,
+    onDeleteChat: (String) -> Unit,
     onTerminalRun: (String) -> Unit,
     onTerminalInput: (String) -> Unit,
     onTerminalInterrupt: () -> Unit,
@@ -4733,6 +4735,7 @@ private fun WorkspaceScreen(
                 showChats = false
                 selectedTab = WorkspaceTab.CHAT
             },
+            onDelete = onDeleteChat,
         )
     }
     state.pendingTerminalCommand?.let { command ->

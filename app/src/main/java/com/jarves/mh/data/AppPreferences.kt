@@ -442,6 +442,7 @@ class AppPreferences(private val context: Context) {
     }
 
     private val chatsDir = File(context.filesDir, "chats").also { it.mkdirs() }
+    private val chatWriteGuard = ChatWriteGuard()
 
     fun saveProjectChats(projectId: String, chats: List<ProjectChat>) {
         val projectDir = File(chatsDir, projectId).also { it.mkdirs() }
@@ -523,8 +524,11 @@ class AppPreferences(private val context: Context) {
         }?.isNotEmpty() == true
     }
 
-    @Synchronized
     fun saveMessages(projectId: String, chatId: String, messages: List<ChatMessage>) {
+        chatWriteGuard.write(projectId, chatId) { writeMessages(projectId, chatId, messages) }
+    }
+
+    private fun writeMessages(projectId: String, chatId: String, messages: List<ChatMessage>) {
         val arr = JSONArray()
         messages.forEach { m ->
             arr.put(JSONObject().apply {
@@ -569,6 +573,29 @@ class AppPreferences(private val context: Context) {
     fun loadMessages(projectId: String, chatId: String): List<ChatMessage> {
         val file = File(File(chatsDir, projectId), "$chatId.json")
         return loadLegacyMessages(file)
+    }
+
+    fun deleteProjectChat(projectId: String, chatId: String, chats: List<ProjectChat>) {
+        chatWriteGuard.delete(projectId, chatId) {
+            val previousChats = loadProjectChats(projectId)
+            saveProjectChats(projectId, chats)
+            try {
+                deleteChatTranscriptFiles(chatsDir, projectId, chatId)
+            } catch (error: Exception) {
+                try {
+                    saveProjectChats(projectId, previousChats)
+                } catch (restoreError: Exception) {
+                    error.addSuppressed(restoreError)
+                }
+                throw error
+            }
+            preferences.edit().apply {
+                AgentKind.entries.forEach { agent ->
+                    remove(agentConversationKey(agent, projectId, chatId))
+                    remove("agent_conversation_${agent.stableId}_${projectId}_$chatId")
+                }
+            }.apply()
+        }
     }
 
     fun deleteProjectChats(projectId: String) {

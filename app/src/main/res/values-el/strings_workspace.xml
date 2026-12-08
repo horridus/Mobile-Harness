@@ -100,6 +100,10 @@
     <string name="ws_history">Ιστορικό</string>
     <string name="ws_chats">Συνομιλίες</string>
     <string name="ws_project_chats">Συνομιλίες έργου</string>
+    <string name="ws_delete_chat_button">Διαγραφή συνομιλίας %1$s</string>
+    <string name="ws_delete_chat_title">Διαγραφή συνομιλίας;</string>
+    <string name="ws_delete_chat_desc">Οριστική διαγραφή της συνομιλίας «%1$s» και του ιστορικού της;</string>
+    <string name="ws_delete_chat_failed">Δεν ήταν δυνατή η διαγραφή της συνομιλίας: %1$s</string>
     <string name="ws_allow_app_installs">Επιτρέψτε εγκαταστάσεις εφαρμογών για εκτέλεση έργων Android</string>
     <string name="ws_destructive_title">Εκτέλεση εντολής που μπορεί να προκαλέσει ζημιά;</string>
     <string name="ws_destructive_desc">Αυτή η εντολή μπορεί να διαγράψει αρχεία, να αλλάξει το ιστορικό Git ή να τροποποιήσει σημαντικά το έργο.</string>

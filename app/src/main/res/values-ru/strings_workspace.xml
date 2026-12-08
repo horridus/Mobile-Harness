@@ -100,6 +100,10 @@
     <string name="ws_history">История</string>
     <string name="ws_chats">Чаты</string>
     <string name="ws_project_chats">Чаты проекта</string>
+    <string name="ws_delete_chat_button">Удалить чат %1$s</string>
+    <string name="ws_delete_chat_title">Удалить чат?</string>
+    <string name="ws_delete_chat_desc">Удалить чат «%1$s» и его историю навсегда?</string>
+    <string name="ws_delete_chat_failed">Не удалось удалить чат: %1$s</string>
     <string name="ws_allow_app_installs">Разрешите установку приложений, чтобы запускать Android-проекты</string>
     <string name="ws_destructive_title">Выполнить потенциально опасную команду?</string>
     <string name="ws_destructive_desc">Эта команда может удалить файлы, переписать историю Git или существенно изменить проект.</string>

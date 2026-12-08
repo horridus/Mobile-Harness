@@ -100,6 +100,10 @@
     <string name="ws_history">History</string>
     <string name="ws_chats">Chats</string>
     <string name="ws_project_chats">Project chats</string>
+    <string name="ws_delete_chat_button">Delete chat %1$s</string>
+    <string name="ws_delete_chat_title">Delete chat?</string>
+    <string name="ws_delete_chat_desc">Permanently delete the chat “%1$s” and its history?</string>
+    <string name="ws_delete_chat_failed">Could not delete chat: %1$s</string>
     <string name="ws_allow_app_installs">Allow app installs to run Android projects</string>
     <string name="ws_destructive_title">Run potentially destructive command?</string>
     <string name="ws_destructive_desc">This command can delete files, rewrite Git history, or change the project significantly.</string>

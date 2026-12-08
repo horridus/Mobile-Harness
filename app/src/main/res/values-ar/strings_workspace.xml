@@ -100,6 +100,10 @@
     <string name="ws_history">السجل</string>
     <string name="ws_chats">المحادثات</string>
     <string name="ws_project_chats">محادثات المشروع</string>
+    <string name="ws_delete_chat_button">حذف المحادثة %1$s</string>
+    <string name="ws_delete_chat_title">حذف المحادثة؟</string>
+    <string name="ws_delete_chat_desc">حذف المحادثة «%1$s» وسجلها نهائيًا؟</string>
+    <string name="ws_delete_chat_failed">تعذر حذف المحادثة: %1$s</string>
     <string name="ws_allow_app_installs">اسمح بتثبيت التطبيقات لتشغيل مشاريع Android</string>
     <string name="ws_destructive_title">هل تريد تشغيل أمر قد يكون مدمرًا؟</string>
     <string name="ws_destructive_desc">يمكن لهذا الأمر حذف الملفات أو إعادة كتابة سجل Git أو تغيير المشروع بشكل كبير.</string>
