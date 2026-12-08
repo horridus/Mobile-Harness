@@ -100,6 +100,10 @@
     <string name="ws_history">历史记录</string>
     <string name="ws_chats">聊天</string>
     <string name="ws_project_chats">项目聊天</string>
+    <string name="ws_delete_chat_button">删除聊天 %1$s</string>
+    <string name="ws_delete_chat_title">删除聊天？</string>
+    <string name="ws_delete_chat_desc">永久删除聊天“%1$s”及其历史记录？</string>
+    <string name="ws_delete_chat_failed">无法删除聊天：%1$s</string>
     <string name="ws_allow_app_installs">请允许安装应用以运行 Android 项目</string>
     <string name="ws_destructive_title">要运行可能具有破坏性的命令吗？</string>
     <string name="ws_destructive_desc">此命令可能会删除文件、重写 Git 历史记录或大幅更改项目。</string>

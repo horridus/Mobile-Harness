@@ -100,6 +100,10 @@
     <string name="ws_history">इतिहास</string>
     <string name="ws_chats">चैट</string>
     <string name="ws_project_chats">प्रोजेक्ट चैट</string>
+    <string name="ws_delete_chat_button">चैट %1$s हटाएं</string>
+    <string name="ws_delete_chat_title">चैट हटाएं?</string>
+    <string name="ws_delete_chat_desc">चैट “%1$s” और उसका इतिहास हमेशा के लिए हटाएं?</string>
+    <string name="ws_delete_chat_failed">चैट हटाई नहीं जा सकी: %1$s</string>
     <string name="ws_allow_app_installs">Android प्रोजेक्ट चलाने के लिए ऐप इंस्टॉल की अनुमति दें</string>
     <string name="ws_destructive_title">संभावित रूप से विनाशकारी कमांड चलाएं?</string>
     <string name="ws_destructive_desc">यह कमांड फ़ाइलें हटा सकता है, Git इतिहास दोबारा लिख सकता है, या प्रोजेक्ट को काफ़ी बदल सकता है।</string>

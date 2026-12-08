@@ -21,7 +21,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -33,7 +35,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,6 +80,7 @@ internal fun ProjectChatsSheet(
     onCreate: () -> Unit,
     onSwitch: (String) -> Unit,
     allowCreate: Boolean = true,
+    onDelete: ((String) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -83,6 +89,23 @@ internal fun ProjectChatsSheet(
     val stackedActions = configuration.screenWidthDp < 340 || configuration.fontScale >= 1.3f
     val orderedChats = remember(chats, activeChatId) {
         chats.sortedBy { it.id != activeChatId }
+    }
+    var chatToDelete by remember { mutableStateOf<ProjectChat?>(null) }
+
+    chatToDelete?.let { chat ->
+        AlertDialog(
+            onDismissRequest = { chatToDelete = null },
+            title = { Text(stringResource(R.string.ws_delete_chat_title)) },
+            text = { Text(stringResource(R.string.ws_delete_chat_desc, chat.localizedTitle())) },
+            confirmButton = {
+                TextButton(onClick = { onDelete?.invoke(chat.id); chatToDelete = null }, enabled = switchingEnabled) {
+                    Text(stringResource(R.string.action_delete), color = colors.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { chatToDelete = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 
     ModalBottomSheet(
@@ -172,6 +195,13 @@ internal fun ProjectChatsSheet(
                         }
                         if (selected) {
                             Icon(Icons.Default.Check, contentDescription = null, tint = colors.primary)
+                        } else if (onDelete != null) {
+                            IconButton(onClick = { chatToDelete = chat }, enabled = switchingEnabled) {
+                                Icon(
+                                    Icons.Default.Delete,
+                                    contentDescription = stringResource(R.string.ws_delete_chat_button, chat.localizedTitle()),
+                                )
+                            }
                         }
                     }
                 }

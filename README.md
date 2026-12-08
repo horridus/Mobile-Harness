@@ -206,6 +206,8 @@ Launch the application and follow the interactive setup wizard:
 2. Open the **AI Workspace** and describe what you want to build.
 3. Watch the agent inspect files, draft code, run builds, and launch local web previews.
 
+In a project's **Chats** list, use the trash button to delete an individual saved chat and its local history. The current chat cannot be deleted; switch to another chat first. Project files, attachments, and external agent histories are not deleted.
+
 <br />
 
 ## Analyze artifacts with REA

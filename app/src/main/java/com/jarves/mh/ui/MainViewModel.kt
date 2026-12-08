@@ -4192,6 +4192,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun deleteChat(chatId: String) {
+        val current = _state.value
+        val project = current.activeProject ?: return
+        if (current.isRunning || current.activeChatId == chatId || current.projectChats.none { it.id == chatId }) return
+        val chats = current.projectChats.filterNot { it.id == chatId }
+        runCatching { preferences.deleteProjectChat(project.id, chatId, chats) }
+            .onSuccess { _state.update { it.copy(projectChats = chats) } }
+            .onFailure { error ->
+                _state.update { it.copy(toastMessage = str(R.string.ws_delete_chat_failed, error.message ?: str(R.string.unknown_error))) }
+            }
+    }
+
     fun refreshProjectFiles() {
         val project = _state.value.activeProject ?: return
         val request = ++workspaceGitRefresh
